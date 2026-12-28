@@ -1,0 +1,1111 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Sanbot Omni-Base Controller | Panel de Control ESP32</title>
+  <style>
+    :root {
+      --bg-dark: #0b0f19;
+      --bg-card: #131b2e;
+      --bg-card-alt: #1a2540;
+      --accent: #00e5ff;
+      --accent-glow: rgba(0, 229, 255, 0.28);
+      --success: #00e676;
+      --warning: #ffab00;
+      --danger: #ff1744;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --border: #263554;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    /* Header */
+    header {
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #00e5ff, #2979ff);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      color: #050a14;
+      box-shadow: 0 0 15px var(--accent-glow);
+    }
+
+    .brand h1 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+    }
+
+    .brand span {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      display: block;
+    }
+
+    .conn-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .conn-bar input {
+      background: var(--bg-dark);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      width: 165px;
+      outline: none;
+    }
+
+    .conn-bar input:focus {
+      border-color: var(--accent);
+    }
+
+    .btn {
+      background: var(--bg-card-alt);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn:hover {
+      border-color: var(--accent);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #041019;
+      border-color: var(--accent);
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.1);
+    }
+
+    .btn-danger {
+      background: var(--danger);
+      color: #fff;
+      border-color: var(--danger);
+      font-weight: 700;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      background: rgba(255, 171, 0, 0.12);
+      color: var(--warning);
+      border: 1px solid rgba(255, 171, 0, 0.35);
+    }
+
+    .status-pill.connected {
+      background: rgba(0, 230, 118, 0.12);
+      color: var(--success);
+      border-color: rgba(0, 230, 118, 0.35);
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+      box-shadow: 0 0 8px currentColor;
+    }
+
+    /* Main Grid */
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 370px 1fr;
+      gap: 16px;
+      padding: 16px;
+      max-width: 1440px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    @media (max-width: 1100px) {
+      main {
+        grid-template-columns: 1fr 1fr;
+      }
+      .center-col {
+        grid-column: 1 / -1;
+        order: -1;
+      }
+    }
+
+    @media (max-width: 720px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.35);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+    }
+
+    .card-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: var(--accent);
+    }
+
+    .card-subtitle {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    /* Joystick Container */
+    .joystick-zone {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      min-height: 290px;
+    }
+
+    .joystick-base {
+      width: 240px;
+      height: 240px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #1c2947 0%, #0e1526 75%);
+      border: 2px solid var(--border);
+      position: relative;
+      box-shadow: inset 0 0 30px rgba(0, 0, 0, 0.7), 0 0 20px rgba(0, 229, 255, 0.06);
+      touch-action: none;
+    }
+
+    .joystick-crosshair::before,
+    .joystick-crosshair::after {
+      content: '';
+      position: absolute;
+      background: rgba(148, 163, 184, 0.14);
+    }
+
+    .joystick-crosshair::before {
+      top: 10%;
+      bottom: 10%;
+      left: 50%;
+      width: 1px;
+    }
+
+    .joystick-crosshair::after {
+      left: 10%;
+      right: 10%;
+      top: 50%;
+      height: 1px;
+    }
+
+    .joystick-stick {
+      width: 76px;
+      height: 76px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 32% 32%, #40efff, #0088cc);
+      border: 3px solid #ffffff;
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      box-shadow: 0 6px 20px rgba(0, 229, 255, 0.45);
+      cursor: grab;
+      transition: transform 0.04s linear;
+    }
+
+    .joystick-stick:active {
+      cursor: grabbing;
+      box-shadow: 0 0 28px rgba(0, 229, 255, 0.85);
+    }
+
+    .dir-labels span {
+      position: absolute;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+    .dir-n { top: 8px; left: 50%; transform: translateX(-50%); }
+    .dir-s { bottom: 8px; left: 50%; transform: translateX(-50%); }
+    .dir-e { right: 10px; top: 50%; transform: translateY(-50%); }
+    .dir-w { left: 10px; top: 50%; transform: translateY(-50%); }
+
+    /* Rotation Pad & Quick D-Pad */
+    .rotation-box {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .rot-buttons {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .rot-btn {
+      padding: 18px 12px;
+      border-radius: 12px;
+      background: var(--bg-card-alt);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      touch-action: none;
+      transition: all 0.12s;
+    }
+
+    .rot-btn:active, .rot-btn.active {
+      background: rgba(0, 229, 255, 0.2);
+      border-color: var(--accent);
+      box-shadow: 0 0 18px var(--accent-glow);
+      transform: scale(0.98);
+    }
+
+    .dpad-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .dpad-btn {
+      padding: 14px 8px;
+      border-radius: 10px;
+      background: var(--bg-card-alt);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      touch-action: none;
+      text-align: center;
+    }
+
+    .dpad-btn:active, .dpad-btn.active {
+      background: var(--accent);
+      color: #031018;
+      border-color: var(--accent);
+    }
+
+    .dpad-stop {
+      background: rgba(255, 23, 68, 0.18);
+      border-color: var(--danger);
+      color: #ff6b88;
+    }
+
+    /* Center Visualizer */
+    .visualizer-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    canvas#chassisCanvas {
+      background: radial-gradient(circle, #16223b 0%, #0c1220 80%);
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      width: 100%;
+      max-width: 330px;
+      height: auto;
+    }
+
+    /* Motor Bars */
+    .motor-telemetry {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .motor-row {
+      background: var(--bg-dark);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .motor-row-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+
+    .invert-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .bar-track {
+      height: 8px;
+      background: #1e293b;
+      border-radius: 99px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.05s linear, left 0.05s linear;
+    }
+
+    /* Sliders and Hotkeys */
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .control-group label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .kbd-help {
+      background: var(--bg-dark);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.79rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    kbd {
+      background: var(--bg-card-alt);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 1px 6px;
+      font-size: 0.75rem;
+      color: var(--text-main);
+      font-family: monospace;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <div class="brand-icon">360°</div>
+      <div>
+        <h1>Sanbot Omni-Base RC</h1>
+        <span>Control Holonómico de 3 Ruedas (120° Kiwi Drive) + ESP32</span>
+      </div>
+    </div>
+
+    <div class="conn-bar">
+      <div id="statusPill" class="status-pill">
+        <span class="dot"></span>
+        <span id="statusText">Desconectado (Modo Simulación)</span>
+      </div>
+      <button class="btn btn-primary" id="usbConnectBtn">🔌 Conectar USB (Notebook)</button>
+      <input type="text" id="espIp" value="192.168.4.1" placeholder="IP Wi-Fi (opcional)" style="width:135px;" />
+      <button class="btn" id="connectBtn">Wi-Fi</button>
+      <button class="btn btn-danger" id="estopBtn">PARO (ESPACIO)</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- Columna Izquierda: Joystick Omnidireccional 360° -->
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">1. Traslación Omnidireccional (X, Y)</div>
+          <div class="card-subtitle">Arrastra el joystick en cualquier ángulo de 360°</div>
+        </div>
+        <span id="xyReadout" style="font-family: monospace; font-size: 0.85rem; color: var(--accent);">X: 0.00 | Y: 0.00</span>
+      </div>
+
+      <div class="joystick-zone">
+        <div class="joystick-base joystick-crosshair" id="joyXY">
+          <div class="dir-labels">
+            <span class="dir-n">ADELANTE</span>
+            <span class="dir-s">ATRÁS</span>
+            <span class="dir-w">IZQ</span>
+            <span class="dir-e">DER</span>
+          </div>
+          <div class="joystick-stick" id="stickXY"></div>
+        </div>
+      </div>
+
+      <div class="kbd-help">
+        💡 <strong>Teclado:</strong> Usa <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> o las flechas para moverte en cualquier dirección (puedes presionar dos teclas a la vez para ir en diagonal).
+      </div>
+    </section>
+
+    <!-- Columna Central: Visualizador de la Base Sanbot y Telemetría de los 3 Motores -->
+    <section class="card center-col">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Cinemática Sanbot (120°)</div>
+          <div class="card-subtitle">Vista superior en tiempo real de las 3 ruedas</div>
+        </div>
+      </div>
+
+      <div class="visualizer-wrap">
+        <canvas id="chassisCanvas" width="320" height="270"></canvas>
+
+        <div class="motor-telemetry">
+          <!-- Motor 1 -->
+          <div class="motor-row">
+            <div class="motor-row-top">
+              <span>Rueda 1 (Frente - 0°)</span>
+              <label class="invert-label">
+                <input type="checkbox" id="invM1" /> Invertir cables
+              </label>
+              <span id="m1Text" style="font-family: monospace; color: var(--accent);">PWM: 0</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill" id="m1Bar"></div></div>
+          </div>
+
+          <!-- Motor 2 -->
+          <div class="motor-row">
+            <div class="motor-row-top">
+              <span>Rueda 2 (Atrás Izq - 120°)</span>
+              <label class="invert-label">
+                <input type="checkbox" id="invM2" /> Invertir cables
+              </label>
+              <span id="m2Text" style="font-family: monospace; color: var(--accent);">PWM: 0</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill" id="m2Bar"></div></div>
+          </div>
+
+          <!-- Motor 3 -->
+          <div class="motor-row">
+            <div class="motor-row-top">
+              <span>Rueda 3 (Atrás Der - 240°)</span>
+              <label class="invert-label">
+                <input type="checkbox" id="invM3" /> Invertir cables
+              </label>
+              <span id="m3Text" style="font-family: monospace; color: var(--accent);">PWM: 0</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill" id="m3Bar"></div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Columna Derecha: Rotación sobre su eje, D-Pad rápido y Potencia -->
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">2. Giro sobre su Eje (ω) y Ajustes</div>
+          <div class="card-subtitle">Rota 360° en el mismo lugar o combina con traslación</div>
+        </div>
+        <span id="rotReadout" style="font-family: monospace; font-size: 0.85rem; color: var(--accent);">ω: 0.00</span>
+      </div>
+
+      <div class="rotation-box">
+        <div class="rot-buttons">
+          <button class="rot-btn" id="btnRotLeft">
+            <span style="font-size: 1.5rem;">↺</span>
+            <span>Girar Izquierda (<kbd>Q</kbd>)</span>
+          </button>
+          <button class="rot-btn" id="btnRotRight">
+            <span style="font-size: 1.5rem;">↻</span>
+            <span>Girar Derecha (<kbd>E</kbd>)</span>
+          </button>
+        </div>
+
+        <div class="control-group">
+          <label>
+            <span>Potencia / Velocidad Máxima</span>
+            <span id="speedLimitLabel" style="color: var(--accent);">70% (PWM 178/255)</span>
+          </label>
+          <input type="range" id="speedLimit" min="20" max="100" value="70" />
+        </div>
+
+        <div class="card-subtitle" style="margin-top: 4px; font-weight: 600; color: var(--text-main);">
+          Movimientos Rápidos Directos (8 Direcciones):
+        </div>
+
+        <div class="dpad-grid">
+          <button class="dpad-btn" data-vx="-0.707" data-vy="0.707">↖ Diag Izq</button>
+          <button class="dpad-btn" data-vx="0" data-vy="1">⬆ Adelante</button>
+          <button class="dpad-btn" data-vx="0.707" data-vy="0.707">↗ Diag Der</button>
+
+          <button class="dpad-btn" data-vx="-1" data-vy="0">⬅ Lateral Izq</button>
+          <button class="dpad-btn dpad-stop" id="centerStopBtn">⏹ FRENAR</button>
+          <button class="dpad-btn" data-vx="1" data-vy="0">➡ Lateral Der</button>
+
+          <button class="dpad-btn" data-vx="-0.707" data-vy="-0.707">↙ Atrás Izq</button>
+          <button class="dpad-btn" data-vx="0" data-vy="-1">⬇ Atrás</button>
+          <button class="dpad-btn" data-vx="0.707" data-vy="-0.707">↘ Atrás Der</button>
+        </div>
+
+        <div class="kbd-help">
+          🎮 <strong>Soporte Gamepad Activo:</strong> Si conectas un control de PS4, PS5 o Xbox por USB/Bluetooth a tu PC o celular, el <strong>Stick Izquierdo</strong> traslada la base y el <strong>Stick Derecho</strong> la rota automáticamente.
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // Estado global del vector deseado: vx (-1..1), vy (-1..1), omega (-1..1)
+    const state = {
+      joyVx: 0,
+      joyVy: 0,
+      keyVx: 0,
+      keyVy: 0,
+      dpadVx: 0,
+      dpadVy: 0,
+      rotBtn: 0,
+      keyOmega: 0,
+      maxPower: 0.70,
+      m1: 0,
+      m2: 0,
+      m3: 0,
+      ws: null,
+      connected: false,
+      lastSent: 0
+    };
+
+    // Elementos del DOM
+    const joyXY = document.getElementById('joyXY');
+    const stickXY = document.getElementById('stickXY');
+    const xyReadout = document.getElementById('xyReadout');
+    const rotReadout = document.getElementById('rotReadout');
+    const speedLimit = document.getElementById('speedLimit');
+    const speedLimitLabel = document.getElementById('speedLimitLabel');
+    const statusPill = document.getElementById('statusPill');
+    const statusText = document.getElementById('statusText');
+    const connectBtn = document.getElementById('connectBtn');
+    const espIpInput = document.getElementById('espIp');
+    const canvas = document.getElementById('chassisCanvas');
+    const ctx = canvas.getContext('2d');
+
+    // Si se abre directamente desde la IP del ESP32, usar esa IP automáticamente
+    if (window.location.hostname && window.location.hostname !== 'localhost' && window.location.protocol !== 'file:') {
+      espIpInput.value = window.location.hostname;
+    }
+
+    // 1. Lógica del Joystick Virtual 360°
+    let draggingJoy = false;
+    const maxRadius = 82;
+
+    function updateJoystick(clientX, clientY) {
+      const rect = joyXY.getBoundingClientRect();
+      const centerX = rect.left + rect.width / 2;
+      const centerY = rect.top + rect.height / 2;
+      let dx = clientX - centerX;
+      let dy = clientY - centerY;
+      const dist = Math.hypot(dx, dy);
+
+      if (dist > maxRadius) {
+        dx = (dx / dist) * maxRadius;
+        dy = (dy / dist) * maxRadius;
+      }
+
+      stickXY.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+      state.joyVx = +(dx / maxRadius).toFixed(3);
+      state.joyVy = +(-dy / maxRadius).toFixed(3); // Arriba es +Y
+    }
+
+    function resetJoystick() {
+      draggingJoy = false;
+      stickXY.style.transform = 'translate(-50%, -50%)';
+      state.joyVx = 0;
+      state.joyVy = 0;
+    }
+
+    joyXY.addEventListener('pointerdown', (e) => {
+      draggingJoy = true;
+      joyXY.setPointerCapture(e.pointerId);
+      updateJoystick(e.clientX, e.clientY);
+    });
+
+    joyXY.addEventListener('pointermove', (e) => {
+      if (!draggingJoy) return;
+      updateJoystick(e.clientX, e.clientY);
+    });
+
+    joyXY.addEventListener('pointerup', resetJoystick);
+    joyXY.addEventListener('pointercancel', resetJoystick);
+
+    // 2. Botones de rotación (Q / E)
+    const btnRotLeft = document.getElementById('btnRotLeft');
+    const btnRotRight = document.getElementById('btnRotRight');
+
+    function bindHoldButton(btn, onDown, onUp) {
+      btn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        btn.classList.add('active');
+        onDown();
+      });
+      const clear = () => {
+        btn.classList.remove('active');
+        onUp();
+      };
+      btn.addEventListener('pointerup', clear);
+      btn.addEventListener('pointerleave', clear);
+      btn.addEventListener('pointercancel', clear);
+    }
+
+    bindHoldButton(btnRotLeft, () => { state.rotBtn = -0.85; }, () => { state.rotBtn = 0; });
+    bindHoldButton(btnRotRight, () => { state.rotBtn = 0.85; }, () => { state.rotBtn = 0; });
+
+    // 3. Botones D-Pad de 8 direcciones
+    document.querySelectorAll('.dpad-btn[data-vx]').forEach((btn) => {
+      const vx = parseFloat(btn.dataset.vx);
+      const vy = parseFloat(btn.dataset.vy);
+      bindHoldButton(
+        btn,
+        () => { state.dpadVx = vx; state.dpadVy = vy; },
+        () => { state.dpadVx = 0; state.dpadVy = 0; }
+      );
+    });
+
+    // Paro de emergencia
+    function emergencyStop() {
+      resetJoystick();
+      state.keyVx = 0;
+      state.keyVy = 0;
+      state.dpadVx = 0;
+      state.dpadVy = 0;
+      state.rotBtn = 0;
+      state.keyOmega = 0;
+      sendCommandToEsp(0, 0, 0, true);
+    }
+
+    document.getElementById('estopBtn').addEventListener('click', emergencyStop);
+    document.getElementById('centerStopBtn').addEventListener('click', emergencyStop);
+
+    // 4. Control por Teclado (WASD + Flechas + Q/E + Espacio)
+    const keysPressed = new Set();
+    window.addEventListener('keydown', (e) => {
+      if (document.activeElement === espIpInput) return;
+      const k = e.key.toLowerCase();
+      if (k === ' ') {
+        e.preventDefault();
+        emergencyStop();
+        return;
+      }
+      keysPressed.add(k);
+      updateKeyboardVector();
+    });
+
+    window.addEventListener('keyup', (e) => {
+      const k = e.key.toLowerCase();
+      keysPressed.delete(k);
+      updateKeyboardVector();
+    });
+
+    function updateKeyboardVector() {
+      let kx = 0, ky = 0, kw = 0;
+      if (keysPressed.has('w') || keysPressed.has('arrowup')) ky += 1;
+      if (keysPressed.has('s') || keysPressed.has('arrowdown')) ky -= 1;
+      if (keysPressed.has('d') || keysPressed.has('arrowright')) kx += 1;
+      if (keysPressed.has('a') || keysPressed.has('arrowleft')) kx -= 1;
+      if (keysPressed.has('q')) kw -= 0.8;
+      if (keysPressed.has('e')) kw += 0.8;
+
+      const mag = Math.hypot(kx, ky);
+      if (mag > 1) {
+        kx /= mag;
+        ky /= mag;
+      }
+      state.keyVx = kx;
+      state.keyVy = ky;
+      state.keyOmega = kw;
+
+      btnRotLeft.classList.toggle('active', kw < 0);
+      btnRotRight.classList.toggle('active', kw > 0);
+    }
+
+    // 5. Slider de potencia máxima
+    speedLimit.addEventListener('input', () => {
+      const pct = parseInt(speedLimit.value, 10);
+      state.maxPower = pct / 100;
+      const pwm = Math.round(255 * state.maxPower);
+      speedLimitLabel.textContent = `${pct}% (PWM ${pwm}/255)`;
+    });
+
+    // 6. Cinemática Inversa Kiwi Drive (3 Ruedas a 0°, 120°, 240°)
+    function computeKiwiKinematics(vx, vy, omega) {
+      // Rueda 1: Frente (0°) -> empuja en eje X
+      // Rueda 2: Atrás Izquierda (120°)
+      // Rueda 3: Atrás Derecha (240°)
+      let v1 = vx + omega;
+      let v2 = -0.5 * vx - 0.866025 * vy + omega;
+      let v3 = -0.5 * vx + 0.866025 * vy + omega;
+
+      // Normalizar para no saturar manteniendo la proporción del vector
+      const maxVal = Math.max(Math.abs(v1), Math.abs(v2), Math.abs(v3), 1.0);
+      v1 /= maxVal;
+      v2 /= maxVal;
+      v3 /= maxVal;
+
+      // Aplicar límite de potencia e inversión opcional de cables
+      const inv1 = document.getElementById('invM1').checked ? -1 : 1;
+      const inv2 = document.getElementById('invM2').checked ? -1 : 1;
+      const inv3 = document.getElementById('invM3').checked ? -1 : 1;
+
+      const m1 = Math.round(v1 * state.maxPower * 255 * inv1);
+      const m2 = Math.round(v2 * state.maxPower * 255 * inv2);
+      const m3 = Math.round(v3 * state.maxPower * 255 * inv3);
+
+      return { m1, m2, m3 };
+    }
+
+    // 7. Conexión por Cable USB (Web Serial API) o Wi-Fi HTTP
+    const usbConnectBtn = document.getElementById('usbConnectBtn');
+    let espHost = '192.168.4.1';
+    let inFlight = false;
+    let connMode = 'none'; // 'usb' | 'wifi' | 'none'
+
+    // Variables Web Serial (USB directo desde el notebook)
+    let serialPort = null;
+    let serialWriter = null;
+    const textEncoder = new TextEncoder();
+
+    async function disconnectUsb() {
+      try {
+        if (serialWriter) {
+          await serialWriter.write(textEncoder.encode('M,0,0,0\n'));
+          serialWriter.releaseLock();
+        }
+      } catch (_) {}
+      try {
+        if (serialPort) await serialPort.close();
+      } catch (_) {}
+      serialWriter = null;
+      serialPort = null;
+      if (connMode === 'usb') {
+        connMode = 'none';
+        state.connected = false;
+        statusPill.classList.remove('connected');
+        statusText.textContent = 'USB Desconectado';
+        usbConnectBtn.textContent = '🔌 Conectar USB (Notebook)';
+      }
+    }
+
+    usbConnectBtn.addEventListener('click', async () => {
+      if (connMode === 'usb') {
+        await disconnectUsb();
+        return;
+      }
+
+      if (!('serial' in navigator)) {
+        alert('Tu navegador no habilitó Web Serial en este modo.\n\nUsa Google Chrome o Microsoft Edge y abre el panel haciendo doble clic en INICIAR_CONTROL_USB.bat (para abrirlo en http://localhost:8080).');
+        return;
+      }
+
+      try {
+        statusText.textContent = 'Elige el puerto del ESP32 (ej. COM4)...';
+        serialPort = await navigator.serial.requestPort();
+        await serialPort.open({ baudRate: 115200 });
+        serialWriter = serialPort.writable.getWriter();
+
+        connMode = 'usb';
+        state.connected = true;
+        statusPill.classList.add('connected');
+        statusText.textContent = 'Conectado por USB al ESP32 (115200)';
+        usbConnectBtn.textContent = '🔌 Desconectar USB';
+
+        await serialWriter.write(textEncoder.encode('M,0,0,0\n'));
+
+        serialPort.addEventListener('disconnect', () => {
+          disconnectUsb();
+        });
+      } catch (err) {
+        await disconnectUsb();
+        if (err && err.name === 'NotFoundError') {
+          statusText.textContent = 'Selección de puerto cancelada';
+        } else {
+          statusText.textContent = 'Error USB: cierra el Serial Monitor de Arduino primero';
+          alert('No se pudo abrir el puerto USB.\n\nAsegúrate de CERRAR el Serial Monitor (o Arduino IDE) porque bloquea el puerto COM4, y vuelve a intentar.');
+        }
+      }
+    });
+
+    connectBtn.addEventListener('click', async () => {
+      if (connMode === 'usb') await disconnectUsb();
+      const ip = espIpInput.value.trim();
+      if (!ip) return;
+      espHost = ip;
+
+      statusText.textContent = `Conectando a http://${espHost}...`;
+      try {
+        const res = await fetch(`http://${espHost}/cmd?m1=0&m2=0&m3=0`, { mode: 'cors' });
+        if (res.ok) {
+          connMode = 'wifi';
+          state.connected = true;
+          statusPill.classList.add('connected');
+          statusText.textContent = `Conectado por Wi-Fi (${espHost})`;
+          connectBtn.textContent = 'Reconectar';
+        } else {
+          throw new Error('HTTP error');
+        }
+      } catch (err) {
+        connMode = 'none';
+        state.connected = false;
+        statusPill.classList.remove('connected');
+        statusText.textContent = `Sin Wi-Fi (${espHost}) - Usa el botón USB`;
+      }
+    });
+
+    function sendCommandToEsp(m1, m2, m3, force = false) {
+      if (!state.connected) return;
+      const now = performance.now();
+
+      if (connMode === 'usb' && serialWriter) {
+        if (!force && (inFlight || now - state.lastSent < 45)) return;
+        state.lastSent = now;
+        inFlight = true;
+        const payload = `M,${m1},${m2},${m3}\n`;
+        serialWriter.write(textEncoder.encode(payload))
+          .catch(() => {
+            disconnectUsb();
+          })
+          .finally(() => {
+            inFlight = false;
+          });
+        return;
+      }
+
+      if (connMode === 'wifi') {
+        if (!force && (inFlight || now - state.lastSent < 55)) return;
+        state.lastSent = now;
+        inFlight = true;
+
+        fetch(`http://${espHost}/cmd?m1=${m1}&m2=${m2}&m3=${m3}`, { mode: 'cors' })
+          .catch(() => {
+            connMode = 'none';
+            state.connected = false;
+            statusPill.classList.remove('connected');
+            statusText.textContent = 'Desconectado (Modo Simulación)';
+          })
+          .finally(() => {
+            inFlight = false;
+          });
+      }
+    }
+
+    // 8. Bucle Principal (60 FPS): Lee Joystick/Teclado/Gamepad, calcula PWM y dibuja el chasis
+    function updateBar(barEl, textEl, pwm) {
+      const pct = (Math.abs(pwm) / 255) * 50;
+      barEl.style.width = `${pct}%`;
+      barEl.style.left = pwm >= 0 ? '50%' : `${50 - pct}%`;
+      barEl.style.background = pwm >= 0 ? '#00e5ff' : '#ffab00';
+      textEl.textContent = `PWM: ${pwm > 0 ? '+' : ''}${pwm}`;
+    }
+
+    function pollGamepad() {
+      const gamepads = navigator.getGamepads ? navigator.getGamepads() : [];
+      for (const gp of gamepads) {
+        if (!gp) continue;
+        const deadzone = 0.12;
+        const lx = Math.abs(gp.axes[0]) > deadzone ? gp.axes[0] : 0;
+        const ly = Math.abs(gp.axes[1]) > deadzone ? -gp.axes[1] : 0;
+        const rx = Math.abs(gp.axes[2]) > deadzone ? gp.axes[2] : 0;
+        if (lx !== 0 || ly !== 0 || rx !== 0) {
+          return { vx: lx, vy: ly, omega: rx };
+        }
+      }
+      return null;
+    }
+
+    function drawChassis(vx, vy, omega, m1, m2, m3) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const cx = canvas.width / 2;
+      const cy = canvas.height / 2 + 8;
+      const radius = 84;
+
+      // Estrella de aluminio a 120°
+      const angles = [-Math.PI / 2, (-Math.PI / 2) + (2 * Math.PI / 3), (-Math.PI / 2) + (4 * Math.PI / 3)];
+      const pwms = [m1, m2, m3];
+      const names = ['M1 (0°)', 'M2 (240°)', 'M3 (120°)'];
+
+      // Brazos del chasis de aluminio
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 18;
+      ctx.lineCap = 'round';
+      angles.forEach((ang) => {
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx + Math.cos(ang) * radius, cy + Math.sin(ang) * radius);
+        ctx.stroke();
+      });
+
+      // Centro del chasis
+      ctx.fillStyle = '#1e293b';
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 34, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Dibujar las 3 ruedas omnidireccionales y su vector de velocidad
+      angles.forEach((ang, idx) => {
+        const wx = cx + Math.cos(ang) * radius;
+        const wy = cy + Math.sin(ang) * radius;
+
+        ctx.save();
+        ctx.translate(wx, wy);
+        ctx.rotate(ang + Math.PI / 2);
+
+        // Rueda omni
+        ctx.fillStyle = '#0f172a';
+        ctx.strokeStyle = pwms[idx] !== 0 ? '#00e5ff' : '#64748b';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.roundRect(-24, -10, 48, 20, 6);
+        ctx.fill();
+        ctx.stroke();
+
+        // Vector de empuje de la rueda
+        const vecLen = (pwms[idx] / 255) * 38;
+        if (Math.abs(vecLen) > 2) {
+          ctx.strokeStyle = pwms[idx] > 0 ? '#00e676' : '#ffab00';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(vecLen, 0);
+          ctx.stroke();
+        }
+
+        ctx.restore();
+
+        // Etiqueta de cada rueda
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = 'bold 11px sans-serif';
+        ctx.textAlign = 'center';
+        const lx = cx + Math.cos(ang) * (radius + 28);
+        const ly = cy + Math.sin(ang) * (radius + 28);
+        ctx.fillText(names[idx], lx, ly);
+      });
+
+      // Vector resultante en el centro (Hacia dónde se mueve el chasis)
+      if (Math.hypot(vx, vy) > 0.05) {
+        ctx.strokeStyle = '#00e5ff';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx + vx * 55, cy - vy * 55);
+        ctx.stroke();
+      }
+    }
+
+    function loop() {
+      const gp = pollGamepad();
+      const vx = gp ? gp.vx : (state.joyVx || state.dpadVx || state.keyVx);
+      const vy = gp ? gp.vy : (state.joyVy || state.dpadVy || state.keyVy);
+      const omega = gp ? gp.omega : (state.rotBtn || state.keyOmega);
+
+      xyReadout.textContent = `X: ${vx.toFixed(2)} | Y: ${vy.toFixed(2)}`;
+      rotReadout.textContent = `ω: ${omega.toFixed(2)}`;
+
+      const { m1, m2, m3 } = computeKiwiKinematics(vx, vy, omega);
+      state.m1 = m1;
+      state.m2 = m2;
+      state.m3 = m3;
+
+      updateBar(document.getElementById('m1Bar'), document.getElementById('m1Text'), m1);
+      updateBar(document.getElementById('m2Bar'), document.getElementById('m2Text'), m2);
+      updateBar(document.getElementById('m3Bar'), document.getElementById('m3Text'), m3);
+
+      drawChassis(vx, vy, omega, m1, m2, m3);
+      sendCommandToEsp(m1, m2, m3);
+
+      requestAnimationFrame(loop);
+    }
+
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
